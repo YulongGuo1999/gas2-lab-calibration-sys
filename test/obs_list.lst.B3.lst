@@ -1,0 +1,25 @@
+#Level	DN_Mean_File
+#Attention Level must be subset of SR6500_Levels.lst
+#BAND:B1
+0	E:\GAS_PROJ\Test_Data\RAD\B3_14.1999_20240221164518-02_mean.spec_mean.spec
+1	no_file_mean.spec
+2	E:\GAS_PROJ\Test_Data\RAD\B3_11.8835_20240221174643-02_mean.spec_mean.spec
+3	no_file_mean.spec
+4	no_file_mean.spec
+5	no_file_mean.spec
+6	E:\GAS_PROJ\Test_Data\RAD\B3_2.3358_20240221190559-02_mean.spec_mean.spec
+7	no_file_mean.spec
+8	no_file_mean.spec
+9	no_file_mean.spec
+10	no_file_mean.spec
+11	E:\GAS_PROJ\Test_Data\RAD\B3_0.9239_20240222110005-02_mean.spec_mean.spec
+12	E:\GAS_PROJ\Test_Data\RAD\B3_0.8411_20240222111224-02_mean.spec_mean.spec
+13	E:\GAS_PROJ\Test_Data\RAD\B3_0.6921_20240222142829-02_mean.spec_mean.spec
+14	E:\GAS_PROJ\Test_Data\RAD\B3_0.6072_20240222144037-02_mean.spec_mean.spec
+15	E:\GAS_PROJ\Test_Data\RAD\B3_0.5152_20240222143557-02_mean.spec_mean.spec
+16	E:\GAS_PROJ\Test_Data\RAD\B3_0.4440_20240222144611-02_mean.spec_mean.spec
+17	E:\GAS_PROJ\Test_Data\RAD\B3_0.3126_20240222145027-02_mean.spec_mean.spec
+18	E:\GAS_PROJ\Test_Data\RAD\B3_0.2053_20240222145905-02_mean.spec_mean.spec
+19	E:\GAS_PROJ\Test_Data\RAD\B3_0.0922_20240222150804-02_mean.spec_mean.spec
+20	E:\GAS_PROJ\Test_Data\RAD\B3_0.0279_20240222152550-02_mean.spec_mean.spec
+21	no_file_mean.spec

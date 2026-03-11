@@ -1,0 +1,13 @@
+#Level	DN_Mean_File
+#Attention Level must be subset of SR6500_Levels.lst
+#BAND:B1
+0	E:\GAS_PROJ\Test_Data\RAD\B1_255.7120_20240222193141-02_mean.spec_mean.spec
+1	no_file_mean.spec
+2	E:\GAS_PROJ\Test_Data\RAD\B1_166.6080_20240223092524-02_mean.spec_mean.spec
+3	E:\GAS_PROJ\Test_Data\RAD\B1_41.7194_20240223100128-02_mean.spec_mean.spec
+4	no_file_mean.spec
+5	E:\GAS_PROJ\Test_Data\RAD\B1_10.8431_20240223103122-02_mean.spec_mean.spec
+6	no_file_mean.spec
+7	E:\GAS_PROJ\Test_Data\RAD\B1_3.4468_20240223110653-02_mean.spec_mean.spec
+8	E:\GAS_PROJ\Test_Data\RAD\B1_7.1406_20240223112438-02_mean.spec_mean.spec
+9	no_file_mean.spec
