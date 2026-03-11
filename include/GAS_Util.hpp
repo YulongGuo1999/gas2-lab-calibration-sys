@@ -6,27 +6,21 @@
 #define SPEC_HALF_WIN_PER_TEST 5 //每次测试，测量的光谱波长大致宽度（一组单色激光波长落在几个像元的一半）
 #define LN2 0.6931471805599453
 #define SG_P 4
-/**
-#define B1_NOM_FWHM 0.04
-#define B2_NOM_FWHM 0.13
-#define B3_NOM_FWHM 0.13
-#define B4_NOM_FWHM 0.13
-**/
 #define B1_NOM_FWHM 0.04
 #define B2_NOM_FWHM 0.07
 #define B3_NOM_FWHM 0.09
-#define B4_NOM_FWHM 0.1
+#define B4_NOM_FWHM 0.10
+
+#define PRO_LINES 420
 
 #include "assert.h"
 #include <io.h>
-#include <time.h>
 #include <numeric>
 #include <algorithm>
 #include <vector>
 #include <string>
 #include <map>
 #include <set>
-#include <regex>
 
 #include <gsl/gsl_vector.h>
 #include <gsl/gsl_matrix.h>
@@ -34,342 +28,6 @@
 #include <gsl/gsl_multifit.h>
 #pragma pack(1)
 #define HALF_SLIT_WIN 3
-
-
-/*
-inline uint16_t Char2(int8_t* p2);
-inline uint32_t Char4(int8_t* p2);
-inline uint32_t Char4_1(int8_t* p2);
-inline uint64_t Char6(int8_t* p2);
-*/
-
-/***
- * @brief convert 6 byte to uint64_t
- ***/
-inline uint64_t Byte6(uint8_t* p6)
-{
-    uint64_t v;
-    uint64_t v1;
-    v = p6[0];
-    v = v << 40;
-    v1 = p6[1];
-    v1 = v1 << 32;
-    return v + v1 + (p6[2] << 24) + (p6[3] << 16) + (p6[4] << 8) + p6[5];
-}
-inline int16_t Char2(uint8_t* p2)
-{
-    int16_t v, v1, v2, s0;
-    s0 = p2[0] & 0x80;
-    if (s0 != 0x80)
-        //positive
-    {
-        v1 = p2[0];
-        v1 = (v1 << 8) + p2[1];
-    }
-    else
-        //negative
-    {
-        s0 = s0 << 8; //sign bit;
-        v1 = p2[0]; //no sign bit
-        v1 = ((~v1) & 0x7F) << 8;
-        v2 = p2[1];
-        v2 = ((~v2) & 0xFF);
-
-        v = v1 | v2;
-        //complemet code
-        v1 = v + 1;
-        v1 = v1 | s0;
-    }
-    return v1;
-
-}
-inline int32_t Char4_1(uint8_t* p4)
-{
-    int32_t v;
-    char* pv = (char*)&v;
-    char* pv4 = (char*)&p4;
-    memcpy(pv, pv4 + 3,1);
-    memcpy(pv + 1, pv4 + 2, 1);
-    memcpy(pv + 2, pv4 + 1, 1);
-    memcpy(pv + 3, pv4, 1);
-    return v;
-}
-inline int32_t Char4(uint8_t* p4)
-{
-    int32_t v;
-    int32_t v1, v2, v3, v4, s0;
-    s0 = p4[0] & 0x80; //sign bit
-
-    if (s0 != 0x80)
-        //positive,raw code = complement code ,but big endian must convert to little endian
-    {
-        //printf("positive\n");
-        v1 = p4[0];
-        v1 = (v1 << 8) | p4[1];
-        v1 = (v1 << 8) | p4[2];
-        v1 = (v1 << 8) | p4[3];
-    }
-    else
-        //negative
-    {
-
-        s0 = s0 << 24; //sign bit;
-        v1 = p4[0]; //no sign bit
-        v1 = ((~v1) & 0x7F) << 24;
-        v2 = p4[1];
-        v2 = ((~v2) & 0xFF) << 16;
-        v3 = p4[2];
-        v3 = ((~v3) & 0xFF) << 8;
-        v4 = p4[3];
-        v4 = ((~v4) & 0xFF);
-        //inverse code,no sign bit
-        v = v1 | v2 | v3 | v4;
-        //complemet code
-        v1 = v + 1;
-        v1 = v1 | s0;
-    }
-    return v1;
-}
-/***
- * @brief convert 6 byte to int64_t,with complement,raw data is big endian
- ***/
-inline int64_t Char5(uint8_t* p5)
-{
-    int64_t v;
-    int64_t v1, v2, v3, v4, v5,  s0;
-    s0 = p5[0] & 0x80; //sign bit
-
-    if (s0 != 0x80)
-        //positive,raw code = complement code ,but big endian must convert to little endian
-    {
-        //printf("positive\n");
-        v1 = p5[0];
-        v1 = (v1 << 8) | p5[1];
-        v1 = (v1 << 8) | p5[2];
-        v1 = (v1 << 8) | p5[3];
-        v1 = (v1 << 8) | p5[4];
-    }
-    else
-        //negative
-    {
-
-        s0 = s0 << 56; //sign bit;
-        v1 = p5[0]; //no sign bit
-        v1 = ((~v1) & 0x7F) << 32;
-        v2 = p5[1];
-        v2 = ((~v2) & 0xFF) << 24;
-        v3 = p5[2];
-        v3 = ((~v3) & 0xFF) << 16;
-        v4 = p5[3];
-        v4 = ((~v4) & 0xFF) << 8;
-        v5 = p5[4];
-        v5 = ((~v5) & 0xFF);
-        //inverse code,no sign bit
-        v = v1 | v2 | v3 | v4 | v5 ;
-        //complemet code
-        v1 = v + 1;
-        v1 = v1 | s0;
-    }
-    return v1;
-}
-/***
- * @brief convert 6 byte to int64_t,with complement,raw data is big endian
- ***/
-inline int64_t Char6(uint8_t* p6)
-{
-    int64_t v;
-    int64_t v1, v2, v3, v4, v5, v6, s0;
-    s0 = p6[0] & 0x80; //sign bit
-
-    if (s0 != 0x80)
-        //positive,raw code = complement code ,but big endian must convert to little endian
-    {
-        //printf("positive\n");
-        v1 = p6[0];
-        v1 = (v1 << 8) | p6[1];
-        v1 = (v1 << 8) | p6[2];
-        v1 = (v1 << 8) | p6[3];
-        v1 = (v1 << 8) | p6[4];
-        v1 = (v1 << 8) | p6[5];
-    }
-    else
-        //negative
-    {
-
-        s0 = s0 << 56; //sign bit;
-        v1 = p6[0]; //no sign bit
-        v1 = ((~v1) & 0x7F) << 40;
-        v2 = p6[1];
-        v2 = ((~v2) & 0xFF) << 32;
-        v3 = p6[2];
-        v3 = ((~v3) & 0xFF) << 24;
-        v4 = p6[3];
-        v4 = ((~v4) & 0xFF) << 16;
-        v5 = p6[4];
-        v5 = ((~v5) & 0xFF) << 8;
-        v6 = p6[5];
-        v6 = ((~v6) & 0xFF);
-        //inverse code,no sign bit
-        v = v1 | v2 | v3 | v4 | v5 | v6;
-        //complemet code
-        v1 = v + 1;
-        v1 = v1 | s0;
-    }
-    return v1;
-}
-/**
- * @brief calc raw code from complement code
- */
-inline int64_t Char5R(uint8_t* p5)
-{
-    int64_t v;
-    int64_t v1, v2, v3, v4, v5,  s0;
-    uint8_t* pv;
-    s0 = p5[0] & 0x80; //sign bit
-
-    if (s0 != 0x80)
-        //positive,raw code = complement code ,but big endian must convert to little endian
-    {
-        //printf("positive\n");
-        v1 = p5[0];
-        v1 = (v1 << 8) | p5[1];
-        v1 = (v1 << 8) | p5[2];
-        v1 = (v1 << 8) | p5[3];
-        v1 = (v1 << 8) | p5[4];
-    }
-    else
-        //negative
-    {
-        
-        v = p5[0]&0x7F;
-        v = (v << 8) | p5[1];
-        v = (v << 8) | p5[2];
-        v = (v << 8) | p5[3];
-        v = (v << 8) | p5[4];
-        printf("v->%llx\n",v);
-        v=v-1;
-        pv=(uint8_t*)&v;
-        printf("v->%llx\n",v);
-        printf("pv->");
-        for(int i=0;i<5;i++)
-            printf("%x ",pv[i]);
-        printf("\n");
-        s0 = s0 << 32; //manti sign bit;
-        v1 = pv[4]; //no sign bit
-        v1 = ((~v1) & 0x7F) << 32;
-        printf("v1->%llx\n",v1);
-        v2 = pv[3];
-        v2 = ((~v2) & 0xFF) << 24;
-        printf("v2->%llx\n",v2);
-        v3 = pv[2];
-        v3 = ((~v3) & 0xFF) << 16;
-        printf("v3->%llx\n",v3);
-        v4 = pv[1];
-        v4 = ((~v4) & 0xFF) << 8;
-        printf("v4->%llx\n",v4);
-        v5 = pv[0];
-        printf("v5->%llx\n",v5);
-        v5 = ((~v5) & 0xFF);
-        printf("v5->%llx\n",v5);
-        //inverse code,no sign bit
-        v = v1 | v2 | v3 | v4 | v5 ;
-        printf("v->%llx\n",v);
-        //complemet code
-        v1 = v | s0;
-        printf("v1->%llx\n",v1);
-    }
-    return v1;
-}
-std::vector<std::string> s_split(const std::string& in, const std::string& delim) {
-	std::regex re{ delim };
-	return std::vector<std::string> {
-		std::sregex_token_iterator(in.begin(), in.end(), re, -1),
-		std::sregex_token_iterator()
-	};
-}
-typedef union _MIL
-{
-    double _v;
-    uint64_t _u;
-}MIL;
-/**
- * @brief 
- * @param p6 按照MIL1750协议存储的48bit浮点型，
- * p[0]:sign+MONTISSAMS[1-7]
- * p[1]:MONTISSAMS[8-15]
- * p[2]:MONTISSAMS[16-23]
- * p[3]:EXPONENT[24-31]
- * p[4]:MANTISSALS[32-39]
- * p[5]:MANTISSALS[40-47]
- */
-double MIL1750(uint8_t* p6)
-{
-
-    MIL mil;
-    uint64_t manti;
-    uint64_t s0;
-    uint64_t u64;
-    ///mantimas
-    uint8_t p40[5];
-    ///exponent`
-    uint8_t expo;
-    int ii;
-    mil._u=p6[3];
-    memcpy(p40,p6,3);
-    memcpy(p40+3,p6+4,2);
-    ///calc mantissams of MIL1750 ,low 40 bit is valid,calc raw by complement ,so "R" is needed
-    manti=Char5R(p40);
-    ///sign flag
-    s0=p6[3]&0x80;
-    ///calc MIL1750's complement of exponent,v's mem is high 12 bit of IEEE double
-    if(s0!=0x80)
-    {
-        expo=p6[3];
-    }
-    else
-    {
-        expo=(p6[3]&0x7F);
-        ///inverse process ,from compolement to raw code
-        expo=expo-1;
-        expo=(~expo)&0x7F;
-        expo=expo|(p6[3]&0x80);
-    }
-    //mov to 0 bit;
-    s0=s0<<56;
-    
-    mil._u=s0;
-    ///MIL manti 包含符号，IEEE不包含符号
-    ///MTL manti 为40位，需要补足52位，左移12位
-    u64=(manti<<12)&0x7FFFFFFFFFFFF;
-    ///convert MIL mantissam ((-1)^sign*(2^-1)^mantissam*2^exponent)to IEEE mantissam(-1)^sign*(1+\sum{2^-i*b_i}*2^(e-1023),
-    for(int i=0;i<40;i++)
-    {
-        s0=u64&0x8000000000000;
-        if(s0==0x8000000000000)
-        //0bit is 1
-        {
-            u64=(u64<<1)&0xFFFFFFFFFFFFF;
-            ii=i;
-            break;
-        }
-        else
-        {
-            u64=u64<<1;
-        }
-    }
-    mil._u=mil._u|(u64&0xFFFFFFFFFFFFF);
-    s0=p6[3]&0x80;
-    if(s0!=0x80)
-        u64=((expo&0x7F)+1023-ii)&0x7FF;
-    else
-        u64=(-(expo&0x7F)+1023-ii)&0x7FF;
-
-    u64=u64<<52;
-    mil._u=mil._u|u64;
-    
-    return mil._v;
-   
-}
 
 typedef struct _FPAXY
 {
@@ -383,44 +41,6 @@ typedef struct _FPAXY
         _v = 0.0;
     }
 }FPAXY;
-
-typedef struct _HYTM
-{
-    struct tm _TM;
-    int16_t _acdays; ///accumulate J2000 days,for GPS BC and J2000
-    int _msscale;
-    double _fracsec;    ///integer seconds record to _TM.tm_sec,fraction seconds is recorded;
-    double _ms; ///raw ms or 0.1ms in GPS\BC\J2000time
-}HYTM;
-
-/**
- * @param msscale for millseconds scale ,GPS timecode is 1000 BC and J2000 is 10000
- */
-inline HYTM TM6Char(uint8_t* p6,int msscale=10000)
-{
-    HYTM ht;
-    int16_t acdays=Char2(p6);
-    int32_t ms=Char4(p6+2);
-    ht._acdays=acdays;
-    ht._msscale=msscale;
-    ht._ms=ms;
-    ht._fracsec=ht._ms/msscale-(int)(ms/msscale);
-    struct tm J2000;    //coordinate origin of time: 2000-01-01 12:00:00
-    J2000.tm_year=2000-1900;
-    J2000.tm_mon=0; ///
-    J2000.tm_mday=1;
-    J2000.tm_hour=12;
-    J2000.tm_min=0;
-    J2000.tm_sec=0;
-    //J2000 second,Because mktime uses the local time zone, it should be paired with localtime
-    time_t tmJ2000=mktime(&J2000);
-    //Obs second
-    time_t tmObs = tmJ2000 + acdays * 86400+(int)(ms / msscale);
-    //use localtime to paired with mktime
-    ht._TM=*(localtime(&tmObs));
-    return ht;
-} 
-
 class FPAXYSortCriter
 {
 public:
@@ -476,7 +96,8 @@ typedef struct _ENG_PARAM_RAW
 {
     uint8_t BC_local_tm[6];
     uint8_t GPS_local_tm[6];
-    uint8_t J2000_tm[6];
+    uint8_t J2000_days_1[2];
+    uint8_t J2000_ms_1[4];
     uint8_t ATT_ms_cnt[4];
     uint8_t phi[4];
     uint8_t theta[4];
@@ -750,21 +371,6 @@ typedef struct _ENG_PARAM_RAW
 }ENG_PARAM_RAW;
 typedef struct _ENG_PARAM
 {
-    HYTM BC_local_tm;
-    HYTM GPS_local_tm;
-    //double J2000_days_1;
-    //double J2000_ms_1;
-    HYTM J2000_tm;
-    int32_t ATT_ms_cnt;
-
-    inline void parse(ENG_PARAM_RAW& epr)
-    {
-        BC_local_tm=TM6Char(epr.BC_local_tm);
-        GPS_local_tm=TM6Char(epr.GPS_local_tm);
-        J2000_tm=TM6Char(epr.GPS_local_tm);
-        ATT_ms_cnt=Char4(epr.ATT_ms_cnt);
-    }
-    
 
 }ENG_PARAM;
 typedef struct _GAS_PACK_HEADER_RAW
@@ -798,8 +404,6 @@ struct PROJPARA
     T _v;
 };
 typedef PROJPARA<float> FLTPROJPARA;
-
-
 
 
 std::vector<double> gsl_polynomial_fit(std::vector<double> data_x,
@@ -1323,7 +927,6 @@ void HY_Tbl::load()
     std::vector<double> vr;
     std::vector<double> vc;
     fp = fopen(_fname.c_str(), "r");
-
     while(fgets(sbuf,STR_BUF_MAX,fp)!=NULL)
     {
         char tbuf[64];

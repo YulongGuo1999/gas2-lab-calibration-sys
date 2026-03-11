@@ -65,10 +65,8 @@ void GAS_RadCalib_DS::loadDN(std::string dslstfn)
     fp=fopen(dslstfn.c_str(),"r");
     i=0;
 
-
     while(NULL!=fgets(buf,512,fp))
     {
-		printf("%s\n", buf);
         if('#'!=buf[0])
         {
             sscanf(buf,"%f\t%s",&lev,dnfn);
@@ -93,15 +91,13 @@ void GAS_RadCalib_DS::loadDN(std::string dslstfn)
                 //channels
                 for(int k=0;k<envi._samples;k++)
                 {
-                    //m_DNMean[j][k][i]=pMean[j*envi._samples+k];
-					m_DNMean[j][k].push_back(pMean[j*envi._samples + k]);
+                    m_DNMean[j][k][i]=pMean[j*envi._samples+k];
                 }
             }
             if(NULL!=fp1)
             {
                 fclose(fp1);
-                //delete(fp1);
-				fp1 = NULL;
+                delete(fp1);
             }
             i++;
 
@@ -111,6 +107,7 @@ void GAS_RadCalib_DS::loadDN(std::string dslstfn)
             char* token=NULL;
             if(strstr(buf,"#BAND:")!=NULL)
             {
+
                 token=strtok(buf,":");
                 token=strtok(NULL,":");
                 sscanf(token,"B%d",&m_bandid);
@@ -149,22 +146,13 @@ void GAS_RadCalib_DS::loadWL(std::string wlfn)
     char colbuf[512];
     HY_Tbl tbl(wlfn);
     tbl.load();
-	//for (int i = 0; i < tbl.cols(); i++)
-	//for (int i = 0; i < tbl.cols() - 1; i++)
- //   {
- //       sprintf(colbuf,"Ch_%d",i+1);
- //       m_wavelength.push_back(tbl[colbuf]);
- //   }
+    for(int i=0;i<tbl.cols();i++)
+    {
+        sprintf(colbuf,"Ch_%d",i+1);
+        m_wavelength.push_back(tbl[colbuf]);
+    }
 
-	for (int i = 0; i < tbl.rows(); i++)
-	{
-		m_wavelength.push_back(std::vector<double>());
-		for (int j = 0; j < tbl.cols()-1; j++)
-		{
-			sprintf(colbuf, "Ch_%d", j + 1);
-			m_wavelength[i].push_back(tbl[colbuf][i]);
-		}
-	}
+
 }
 
 #endif

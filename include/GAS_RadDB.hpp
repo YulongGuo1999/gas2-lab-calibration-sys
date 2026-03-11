@@ -134,7 +134,6 @@ std::vector<double> GAS_RadDB::specrad(int inx,std::vector<double> x)
     for(int i=0;i<x.size();i++)
     {
         y[i]=gsl_spline_eval(spline_cubic,x[i], acc);
-		//printf("gsl_spline_eval>>%d,%lf\n", i, y[i]);
     } 
 
     gsl_spline_free(spline_cubic);

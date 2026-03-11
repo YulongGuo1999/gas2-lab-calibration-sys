@@ -21,11 +21,7 @@ public:
     {
         ENVIMETA envi;
         char of[512];
-        if(m_prot==0)
-            sprintf(of,"%s\\%.4f-%.3fmw_%s-01.spec",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
-        if(m_prot==1)
-            sprintf(of,"%s\\B%d_%.4f_%s-02.spec",m_datafile_root.c_str(),m_RadBand,m_Rad,m_tmflag.c_str()); 
-
+        sprintf(of,"%s\\%.4f-%.3fmw_%s-01.spec",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
         FILE* fp=fopen(of,"wb");
         int i;
         for(i=0;i<m_map_DS[bn].size();i++)
@@ -46,34 +42,20 @@ public:
         envi._lines=m_map_ModeSample[bn];
         envi._bands=m_map_DS[bn].size();
 
-        if(m_prot==0)
-            sprintf(of,"%s\\%.4f-%.3fmw_%s-01.hdr",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
-        if(m_prot==1)
-            sprintf(of,"%s\\B%d_%.4f_%s-02.hdr",m_datafile_root.c_str(),m_RadBand,m_Rad,m_tmflag.c_str()); 
-
+        sprintf(of,"%s\\%.4f-%.3fmw_%s-01.hdr",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
         envi.output(of);
-        if(m_prot==0)
-            sprintf(of,"%s\\%.4f-%.3fmw_%s-01_mean.spec",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
-        if(m_prot==1)
-            sprintf(of,"%s\\B%d_%.4f_%s-02_mean.spec",m_datafile_root.c_str(),m_RadBand,m_Rad,m_tmflag.c_str()); 
 
+        sprintf(of,"%s\\%.4f-%.3fmw_%s-01_mean.spec",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
         fp=fopen(of,"wb");
         //fwrite(m_map_Mean_Frm[bn].data(),sizeof(float),m_map_sz[bn]*RAW_MODE_SAMPLES,fp);
         fwrite(m_map_Mean_Frm[bn].data(),sizeof(float),m_map_sz[bn]*m_map_ModeSample[bn],fp);
         fclose(fp);
-        if (m_prot == 0)
-            sprintf(of,"%s\\%.4f-%.3fmw_%s-01_mean.hdr",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
-        if (m_prot == 1)
-            sprintf(of, "%s\\B%d_%.4f_%s-02_mean.hdr", m_datafile_root.c_str(), m_RadBand, m_Rad,m_tmflag.c_str());
+        sprintf(of,"%s\\%.4f-%.3fmw_%s-01_mean.hdr",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
         envi._datatype=4; //float;
         envi._bands=1;
         envi.output(of);
-        
-        if(m_prot==0)
-            sprintf(of,"%s\\%.4f-%.3fmw_%s-01_diff.spec",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
-        if(m_prot==1)
-            sprintf(of,"%s\\B%d_%.4f_%s-02_diff.spec",m_datafile_root.c_str(),m_RadBand,m_Rad,m_tmflag.c_str()); 
 
+        sprintf(of,"%s\\%.4f-%.3fmw_%s-01_diff.spec",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
         fp=fopen(of,"wb");
         for(i=0;i<m_map_DS[bn].size();i++)
         {
@@ -81,10 +63,7 @@ public:
             fwrite(m_map_Diff_Frm[bn][i].data(),sizeof(float),m_map_sz[bn]*m_map_ModeSample[bn],fp);
         }
         fclose(fp);
-        if(m_prot==0)
-            sprintf(of,"%s\\%.4f-%.3fmw_%s-02_diff.hdr",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
-        if(m_prot==1)
-            sprintf(of,"%s\\B%d_%.4f_%s-02_diff.hdr",m_datafile_root.c_str(), m_RadBand,m_Rad,m_tmflag.c_str());
+        sprintf(of,"%s\\%.4f-%.3fmw_%s-01_diff.hdr",m_datafile_root.c_str(),m_wavelength,m_power,m_tmflag.c_str()); 
         envi._datatype=4; //float;
         envi._bands=m_map_DS[bn].size();
         envi.output(of);
@@ -98,9 +77,9 @@ public:
     {
         return m_samples;
     }
-    void load(std::string fn,BAND_NAME bn,int iprot=0)
+    void load(std::string fn,BAND_NAME bn)
     {
-        parse_fname(fn,iprot); 
+        parse_fname(fn); 
         FILE* fp=fopen(fn.c_str(),"rb");
         //SIMP_HEADER header;
         GAS_PACK_HEADER_RAW header;
@@ -110,12 +89,10 @@ public:
         m_channels=m_map_sz[bn];
         //m_samples=RAW_MODE_SAMPLES;
         m_samples=m_map_ModeSample[bn];
-        ENG_PARAM param;
         while(NULL!=fread(&header,sizeof(header),1,fp))
         {
             long curp = ftell(fp);
             //read frame header
-            param.parse(header._eng_param);
             pdata = m_map_Frm[bn].data();
             for (int j = 0; j < m_samples; j++)
             {
@@ -190,7 +167,10 @@ public:
         int i,j;
         uint16_t vmax=0;
         FPAXY inxmax;
-        for(j=0;j<m_map_Mean_Frm[bn].size();j++)
+        uint32_t chsz=m_map_sz[bn];
+        uint32_t reserv_sz=chsz*PRO_LINES;
+        
+        for(j=0;j<m_map_Mean_Frm[bn].size()-reserv_sz;j++)
         {
             if(m_map_Mean_Frm[bn][j]>vmax)
             {
@@ -319,10 +299,6 @@ private:
     uint32_t m_samples;
     FPAXY m_argmax;
     bool m_bPowerNorm;
-    ///辐射定标数据扩展
-    int m_prot;//命名协议
-    float m_Rad;//辐射定标数据名第二项
-    int m_RadBand;  ///辐射定标波段标识
 
     
 private:
@@ -339,9 +315,8 @@ private:
     }
     /**
      * @brief 需要根据命名规则重写
-     * @param iprot协议类型：0:第一次光谱定标命名协议（中文29字符开始）,1：辐射定标类型（B***开始）
      */
-    void parse_fname(std::string fni,int iprot=0)
+    void parse_fname(std::string fni)
     {
         std::string fn;
         int pos=fni.rfind("\/");
@@ -362,69 +337,32 @@ private:
             fn=fni.substr(pos+1);
             m_datafile_root=fni.substr(0,pos);
         }
-        m_prot=iprot;
-        if(iprot==0)
+        if (fni.find("back") != -1 ||
+            fni.find("BACK") !=-1)
         {
-	        if (fni.find("back") != -1 ||
-	            fni.find("BACK") !=-1)
-	        {
-	            
-	            m_wavelength = 0.0;
-	            m_power = 0.0;
-	            m_tmflag = fn.substr(5, 14);
-	        }
-	        else
-	        { 
-	            //m_wavelength=atof(fn.substr(0,6).c_str());
-	            //m_power=atof(fn.substr(7,1).c_str());
-	            //m_tmflag=fn.substr(11,14);
-	            m_tmflag="20240201135331";
-	            int year,mon,day,hour,min,sec,ms,bn;
-	            char* p1 = (char*)(fn.c_str());
-	            char tmbuf[128];
-	            //sscanf(fn.c_str(),"%f-%fmw_%14s-00.dat",&m_wavelength,&m_power,m_tmflag.data());
-	            sscanf(p1+29,"%f_%d-%d-%d-%d-%d-%d-%d_B%d",
-	                    &m_wavelength,&year,&mon,&day,&hour,&min,&sec,&ms,&bn);
-	            sprintf(tmbuf, "%4d%02d%02d%02d%02d%02d", year, mon, day, hour, min, sec);
-	            m_tmflag = tmbuf;
-	            ///填充mw值
-	            m_power=8;
-	        }
+            
+            m_wavelength = 0.0;
+            m_power = 0.0;
+            m_tmflag = fn.substr(5, 14);
         }
-        if(iprot==1)
-        {
-            if (fni.find("dark") != -1 ||
-	            fni.find("DARK") !=-1)
-	        {
-	            
-             
-                int year,mon,day,hour,min,sec,ms,bn;
-                char tmbuf[128];
-	            m_wavelength = 0.0;
-	            m_power = 0.0;
-                std::vector<std::string> vs=s_split(fn,"_");
-                //B4_DARK_type_2024-02-22-18-50-28-651_B4全.dat
-                sscanf(vs[0].c_str(),"B%d",&m_RadBand);
-                sscanf(vs[3].c_str(),"%d-%d-%d-%d-%d-%d-%d",
-	                    &year,&mon,&day,&hour,&min,&sec,&ms);
-                sprintf(tmbuf, "%4d%02d%02d%02d%02d%02d", year, mon, day, hour, min, sec);
-	            m_tmflag = tmbuf;
-	         
-                m_Rad=0.0;
-                
-	        }
-            else
-            //B4_4.545_2024-02-22-16-31-41-140_B4全.dat
-            {
-                int year,mon,day,hour,min,sec,ms,bn;
-                char tmbuf[128];
-	            m_wavelength = 0.0;
-	            m_power = 0.0;
-                sscanf(fn.c_str(),"B%d_%f_%d-%d-%d-%d-%d-%d-%d_%*s",
-                        &m_RadBand,&m_Rad,&year,&mon,&day,&hour,&min,&sec,&ms);
-                sprintf(tmbuf, "%4d%02d%02d%02d%02d%02d", year, mon, day, hour, min, sec);
-	            m_tmflag = tmbuf;
-            }
+        else
+        { 
+            //m_wavelength=atof(fn.substr(0,6).c_str());
+            //m_power=atof(fn.substr(7,1).c_str());
+            //m_tmflag=fn.substr(11,14);
+            m_tmflag="20240201135331";
+            int year,mon,day,hour,min,sec,ms,bn;
+            char* p1 = (char*)(fn.c_str());
+            char tmbuf[128];
+            //sscanf(fn.c_str(),"%f-%fmw_%14s-00.dat",&m_wavelength,&m_power,m_tmflag.data());
+            //sscanf(p1+29,"%f_%d-%d-%d-%d-%d-%d-%d_B%d",
+            //        &m_wavelength,&year,&mon,&day,&hour,&min,&sec,&ms,&bn);
+            sscanf(p1+29,"B%*d_%f_%fmw_%d-%d-%d-%d-%d-%d-%d_B%d",
+                    &m_wavelength,&m_power,&year,&mon,&day,&hour,&min,&sec,&ms,&bn);
+            sprintf(tmbuf, "%4d%02d%02d%02d%02d%02d", year, mon, day, hour, min, sec);
+            m_tmflag = tmbuf;
+            ///填充mw值
+            //m_power=8;
         }
         
     }
